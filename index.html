@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Layout & Export Web GIS Transportasi Surabaya</title>
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    crossorigin=""
+  />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand">
+      <h1>Peta Tematik & Export Transportasi Surabaya</h1>
+      <p>Editing simbol, layout kartografi, Export JPG & PDF — Pertemuan 10</p>
+    </div>
+
+    <div class="export-toolbar">
+      <label class="control-inline">
+        <span>Kertas</span>
+        <select id="paper-size">
+          <option value="a4" selected>A4</option>
+          <option value="a3">A3</option>
+        </select>
+      </label>
+
+      <label class="control-inline">
+        <span>Orientasi</span>
+        <select id="paper-orientation">
+          <option value="landscape" selected>Landscape</option>
+          <option value="portrait">Portrait</option>
+        </select>
+      </label>
+
+      <button id="btn-export-jpg" type="button">Export JPG</button>
+      <button id="btn-export-pdf" type="button">Export PDF</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- Area yang di-capture untuk Export JPG & PDF -->
+    <section id="export-layout" class="map-sheet">
+      <div class="sheet-header">
+        <div>
+          <h2 id="layout-title">Peta Jaringan & Simpul Transportasi Kota Surabaya</h2>
+          <p id="layout-subtitle">Studi Kasus Transportasi • Sumber Data: OpenStreetMap & Data Simpul Lokal</p>
+        </div>
+        <div class="north-arrow" title="Arah Utara">
+          <span class="north-glyph">▲</span>
+          <strong>U</strong>
+        </div>
+      </div>
+
+      <div class="map-stage">
+        <div id="map" aria-label="Peta Digital Transportasi Surabaya"></div>
+      </div>
+
+      <div class="sheet-footer">
+        <div class="meta-box">
+          <strong>Pembuat:</strong> Feressa Priscilla Horman
+        </div>
+        <div class="meta-box">
+          <strong>Tanggal:</strong> <span id="export-date">27 Desember 2026</span>
+        </div>
+        <div class="meta-box">
+          <strong>Koordinat Hover:</strong> <span id="cursor-coords">-7.2750, 112.7420</span>
+        </div>
+        <div class="meta-box">
+          <strong>Status Export:</strong> <span id="export-status">Siap</span>
+        </div>
+      </div>
+    </section>
+
+    <aside class="info-panel">
+      <div class="panel-block">
+        <h2>Filter & Navigasi</h2>
+        <div class="filter-row">
+          <label for="category-filter">Kategori</label>
+          <select id="category-filter">
+            <option value="ALL">Semua Kategori</option>
+            <option value="Stasiun Kereta Api">Stasiun Kereta Api</option>
+            <option value="Terminal / Transit">Terminal / Transit</option>
+            <option value="Terminal Antarkota">Terminal Antarkota</option>
+            <option value="Lokasi Tambahan">Lokasi Tambahan</option>
+          </select>
+        </div>
+        <div class="nav-row">
+          <button id="btn-zoom-in" type="button">Zoom +</button>
+          <button id="btn-zoom-out" type="button">Zoom -</button>
+          <button id="btn-reset" type="button">Reset</button>
+        </div>
+      </div>
+
+      <div class="panel-block">
+        <h2>Informasi Lokasi Terpilih</h2>
+        <div id="location-detail" class="detail-card">
+          <span class="badge">Belum Dipilih</span>
+          <h3 id="detail-name">Klik marker atau daftar</h3>
+          <p id="detail-category"><strong>Kategori:</strong> -</p>
+          <p id="detail-address"><strong>Alamat:</strong> -</p>
+          <p id="detail-coords"><strong>Koordinat:</strong> -</p>
+          <p id="detail-desc"><strong>Deskripsi:</strong> -</p>
+          <div class="card-actions">
+            <button id="btn-edit-selected" type="button" disabled>Edit</button>
+            <button id="btn-delete-selected" type="button" disabled>Hapus</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel-block">
+        <h2 id="editor-heading">Tambah Marker Baru</h2>
+        <form id="marker-form" class="marker-form">
+          <input type="hidden" id="edit-id" />
+          <input type="text" id="input-name" placeholder="Nama lokasi (wajib)" required />
+          <select id="input-category">
+            <option value="Stasiun Kereta Api">Stasiun Kereta Api</option>
+            <option value="Terminal / Transit">Terminal / Transit</option>
+            <option value="Terminal Antarkota">Terminal Antarkota</option>
+            <option value="Lokasi Tambahan">Lokasi Tambahan</option>
+          </select>
+          <input type="text" id="input-address" placeholder="Alamat" required />
+          <div class="coord-grid">
+            <input type="number" step="any" id="input-lat" placeholder="Lat (-7.25)" required />
+            <input type="number" step="any" id="input-lng" placeholder="Lng (112.75)" required />
+          </div>
+          <textarea id="input-desc" rows="2" placeholder="Deskripsi singkat lokasi"></textarea>
+          <div class="form-actions">
+            <button type="submit" id="btn-save-marker">Simpan Marker</button>
+            <button type="button" id="btn-cancel-edit" class="secondary">Batal</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="panel-block">
+        <h2>Daftar Titik (<span id="marker-count">0</span>)</h2>
+        <ul id="location-list" class="location-list"></ul>
+      </div>
+
+      <div class="panel-block legend-box">
+        <h2>Legenda Kartografi</h2>
+        <div class="legend-item"><span class="dot dot-rail"></span> Stasiun Kereta Api</div>
+        <div class="legend-item"><span class="dot dot-transit"></span> Terminal / Transit</div>
+        <div class="legend-item"><span class="dot dot-intercity"></span> Terminal Antarkota</div>
+        <div class="legend-item"><span class="dot dot-custom"></span> Lokasi Tambahan</div>
+        <div class="legend-item"><span class="line-sample line-main"></span> Polyline 1: Koridor Utara–Selatan</div>
+        <div class="legend-item"><span class="line-sample line-alt"></span> Polyline 2: Koridor Timur–Barat</div>
+        <div class="legend-item"><span class="poly-sample poly-core"></span> Polygon 1: Zona Inti Kota</div>
+        <div class="legend-item"><span class="poly-sample poly-buffer"></span> Polygon 2: Zona Penyangga Selatan</div>
+      </div>
+    </aside>
+  </main>
+
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    crossorigin=""
+  ></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
